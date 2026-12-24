@@ -1,4 +1,4 @@
-const C='spy-v1',F=['./','manifest.webmanifest','game.js','tw.css','masnaf.webp','icon-192.png'];
+const C='spy-v2',F=['./','manifest.webmanifest','game.js','tw.css','masnaf.webp','madaa.svg','fasya.svg','turraha.svg','dukhsh.svg','icon-192.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(F)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('spy-')&&x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||new URL(e.request.url).origin!==location.origin)return;
