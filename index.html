@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>لعبة الجاسوس</title>
+  <meta name="theme-color" content="#090e1a" />
+  <style>
+    :root {
+      --bg-deep: #090e1a;
+      --bg-card: rgba(17, 25, 44, 0.88);
+      --border-soft: rgba(148, 163, 184, 0.16);
+      --amber: #f59e0b;
+      --emerald: #10b981;
+      --crimson: #ef4444;
+      --sky: #38bdf8;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Tajawal", "Cairo", "Segoe UI", "SF Arabic", Tahoma, Arial, sans-serif;
+      background:
+        radial-gradient(circle at 15% 10%, rgba(245, 158, 11, 0.12), transparent 36%),
+        radial-gradient(circle at 85% 90%, rgba(56, 189, 248, 0.10), transparent 40%),
+        linear-gradient(160deg, #070b14 0%, #0d1526 52%, #09101f 100%);
+      color: #f1f5f9;
+      overflow-x: hidden;
+    }
+
+    .grid-bg {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background-image:
+        linear-gradient(rgba(148, 163, 184, 0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(148, 163, 184, 0.04) 1px, transparent 1px);
+      background-size: 36px 36px;
+      mask-image: radial-gradient(circle at 50% 35%, black 35%, transparent 90%);
+      -webkit-mask-image: radial-gradient(circle at 50% 35%, black 35%, transparent 90%);
+    }
+
+    .glass {
+      background: var(--bg-card);
+      border: 1px solid var(--border-soft);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.42);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+      color: #0b1120;
+      font-weight: 800;
+      box-shadow: 0 10px 28px rgba(245, 158, 11, 0.30);
+      transition: transform 0.15s ease, box-shadow 0.2s ease, filter 0.2s ease;
+    }
+    .btn-primary:hover {
+      filter: brightness(1.06);
+      box-shadow: 0 12px 32px rgba(245, 158, 11, 0.42);
+    }
+    .btn-primary:active {
+      transform: scale(0.97);
+    }
+
+    .btn-ghost {
+      background: rgba(30, 41, 59, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      color: #e2e8f0;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+    }
+    .btn-ghost:hover {
+      background: rgba(51, 65, 85, 0.85);
+      border-color: rgba(148, 163, 184, 0.36);
+    }
+    .btn-ghost:active {
+      transform: scale(0.97);
+    }
+
+    .chip-active {
+      background: rgba(245, 158, 11, 0.18);
+      border-color: rgba(245, 158, 11, 0.72);
+      color: #fcd34d;
+    }
+
+    .fade-up {
+      animation: fadeUp 0.34s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(14px) scale(0.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* 3D Role Card Flip */
+    .flip-scene {
+      perspective: 1100px;
+    }
+    .flip-card {
+      position: relative;
+      width: 100%;
+      min-height: 290px;
+      transform-style: preserve-3d;
+      transition: transform 0.58s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+    .flip-card.is-flipped {
+      transform: rotateY(180deg);
+    }
+    .flip-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border-radius: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 1.75rem;
+      text-align: center;
+    }
+    .flip-back {
+      transform: rotateY(180deg);
+    }
+
+    @keyframes pulseDanger {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.45); }
+      50% { box-shadow: 0 0 0 14px rgba(239, 68, 68, 0); }
+    }
+    .danger-pulse {
+      animation: pulseDanger 1.1s infinite;
+    }
+
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 40;
+    }
+
+    .hidden-screen {
+      display: none !important;
+    }
+
+    /* Subtle custom scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.28); border-radius: 999px; }
+  </style>
+  <link rel="stylesheet" href="tw.css" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icon-192.png" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <meta name="robots" content="noindex" />
+</head>
+<body class="antialiased">
+  <div class="grid-bg"></div>
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- Toast notification -->
+  <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl text-sm font-bold shadow-2xl border border-amber-400/40 bg-slate-900/95 text-amber-300 opacity-0 pointer-events-none transition-all duration-300"></div>
+
+  <!-- App Container -->
+  <div class="relative z-10 max-w-2xl mx-auto px-4 py-5 pb-12 min-h-screen flex flex-col">
+
+    <!-- Top Header -->
+    <header class="flex items-center justify-between gap-3 mb-5">
+      <button id="btn-home-logo" type="button" class="flex items-center gap-3 text-right focus:outline-none group">
+        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center shadow-lg shadow-amber-500/25 group-hover:scale-105 transition-transform">
+          <svg class="w-6 h-6 text-slate-950" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/>
+            <circle cx="12" cy="12" r="3"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-xl font-extrabold tracking-tight text-white leading-none">لعبة الجاسوس</h1>
+          <p class="text-xs text-slate-400 mt-1">جلسة واحدة • جهاز واحد</p>
+        </div>
+      </button>
+
+      <div class="flex items-center gap-2">
+        <button id="btn-scores-open" type="button" class="btn-ghost px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5" title="لوحة النقاط">
+          <span>🏆</span>
+          <span class="hidden sm:inline">النقاط</span>
+          <span id="header-round-badge" class="bg-amber-500/20 text-amber-300 px-1.5 py-0.5 rounded-md text-[11px]">ج 0</span>
+        </button>
+        <button id="btn-rules-open" type="button" class="btn-ghost px-3 py-2 rounded-xl text-xs font-bold" title="طريقة اللعب">
+          ❓ <span class="hidden sm:inline">القواعد</span>
+        </button>
+        <button id="btn-mute" type="button" class="btn-ghost w-9 h-9 rounded-xl flex items-center justify-center text-base" title="كتم/تشغيل الصوت">
+          🔊
+        </button>
+      </div>
+    </header>
+
+    <!-- ============ SCREEN 1: SETUP ============ -->
+    <main id="screen-setup" class="space-y-4 fade-up flex-1">
+      <section class="glass rounded-3xl p-5 sm:p-6 space-y-5">
+        <!-- Players & Spies Row -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="bg-slate-900/65 border border-slate-700/60 rounded-2xl p-4">
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-sm font-bold text-slate-200">عدد اللاعبين</span>
+              <span class="text-xs text-slate-400">3 إلى 12</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <button id="btn-players-minus" type="button" class="btn-ghost w-11 h-11 rounded-xl text-xl font-black">−</button>
+              <span id="setup-players-count" class="text-3xl font-black text-amber-400 tabular-nums">5</span>
+              <button id="btn-players-plus" type="button" class="btn-ghost w-11 h-11 rounded-xl text-xl font-black">+</button>
+            </div>
+          </div>
+
+          <div class="bg-slate-900/65 border border-slate-700/60 rounded-2xl p-4">
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-sm font-bold text-slate-200">عدد الجواسيس</span>
+              <span id="spy-cap-hint" class="text-xs text-slate-400">الحد الأقصى 2</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <button id="btn-spies-minus" type="button" class="btn-ghost w-11 h-11 rounded-xl text-xl font-black">−</button>
+              <span id="setup-spies-count" class="text-3xl font-black text-rose-400 tabular-nums">1</span>
+              <button id="btn-spies-plus" type="button" class="btn-ghost w-11 h-11 rounded-xl text-xl font-black">+</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Timer Duration -->
+        <div>
+          <div class="flex items-center justify-between mb-2.5">
+            <label class="text-sm font-bold text-slate-200">مدة النقاش</label>
+            <span id="setup-duration-label" class="text-xs font-bold text-amber-300">4 دقائق</span>
+          </div>
+          <div id="duration-chips" class="grid grid-cols-3 sm:grid-cols-6 gap-2"></div>
+        </div>
+
+        <!-- Categories -->
+        <div>
+          <div class="flex items-center justify-between mb-2.5">
+            <label class="text-sm font-bold text-slate-200">الفئات المختارة</label>
+            <button id="btn-toggle-all-cats" type="button" class="text-xs font-bold text-amber-400 hover:underline">تحديد الكل</button>
+          </div>
+          <div id="category-chips" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
+        </div>
+
+        <!-- Spy Hint Toggle -->
+        <div class="flex items-center justify-between bg-slate-900/60 border border-slate-700/60 rounded-2xl px-4 py-3">
+          <div>
+            <p class="text-sm font-bold text-slate-200">تلميح الفئة للجاسوس</p>
+            <p class="text-xs text-slate-400">يعرف الجاسوس الفئة فقط دون الكلمة السرية</p>
+          </div>
+          <button id="btn-toggle-hint" type="button" role="switch" aria-checked="true" class="relative w-12 h-7 rounded-full bg-amber-500 transition-colors shrink-0">
+            <span id="hint-knob" class="absolute top-1 left-1 w-5 h-5 rounded-full bg-white shadow transition-transform translate-x-5"></span>
+          </button>
+        </div>
+
+        <!-- Player Names (Collapsible) -->
+        <div class="border border-slate-700/60 rounded-2xl bg-slate-900/45 overflow-hidden">
+          <button id="btn-toggle-names" type="button" class="w-full px-4 py-3 flex items-center justify-between text-sm font-bold text-slate-200 hover:bg-slate-800/40 transition-colors">
+            <span>✏️ أسماء اللاعبين (اختياري)</span>
+            <span id="names-chevron" class="text-slate-400 transition-transform">▾</span>
+          </button>
+          <div id="names-panel" class="px-4 pb-4 hidden">
+            <div id="player-names-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 pt-1"></div>
+          </div>
+        </div>
+
+        <!-- Start Button -->
+        <button id="btn-start-round" type="button" class="btn-primary w-full py-4 rounded-2xl text-lg flex items-center justify-center gap-2">
+          <span>ابدأ الجولة الآن</span>
+          <span>🕵️</span>
+        </button>
+      </section>
+    </main>
+
+    <!-- ============ SCREEN 2: ROLE REVEAL ============ -->
+    <main id="screen-reveal" class="hidden-screen flex-1 flex flex-col justify-center">
+      <div class="glass rounded-3xl p-5 sm:p-6 space-y-5 fade-up">
+        <!-- Progress -->
+        <div class="flex items-center justify-between text-xs font-bold text-slate-400">
+          <span id="reveal-progress-text">لاعب 1 من 5</span>
+          <button id="btn-reveal-cancel" type="button" class="text-slate-400 hover:text-rose-400 transition-colors">إنهاء الجولة</button>
+        </div>
+        <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+          <div id="reveal-progress-bar" class="h-full bg-gradient-to-l from-amber-400 to-orange-500 rounded-full transition-all duration-300" style="width: 20%"></div>
+        </div>
+
+        <!-- Flip Card -->
+        <div class="flip-scene">
+          <div id="role-flip-card" class="flip-card">
+            <!-- Front (Hidden) -->
+            <div class="flip-face bg-gradient-to-br from-slate-800 to-slate-900 border border-slate-600/50 shadow-inner">
+              <div class="w-16 h-16 rounded-2xl bg-amber-500/15 border border-amber-400/30 flex items-center justify-center text-3xl mb-4">📱</div>
+              <p class="text-sm text-slate-400 mb-1">مرّر الجهاز إلى</p>
+              <h2 id="reveal-player-name" class="text-3xl font-black text-white mb-3">لاعب 1</h2>
+              <p class="text-xs text-slate-400 max-w-xs leading-relaxed">تأكّد أن لا أحد ينظر إلى الشاشة، ثم اضغط بالأسفل لكشف دورك السري</p>
+            </div>
+
+            <!-- Back (Revealed) -->
+            <div id="role-back-face" class="flip-face flip-back border">
+              <div id="role-icon" class="text-5xl mb-3">🕵️</div>
+              <span id="role-badge" class="px-3 py-1 rounded-full text-xs font-black tracking-wide mb-3"></span>
+              <h2 id="role-main-text" class="text-3xl sm:text-4xl font-black text-white mb-2"></h2>
+              <p id="role-sub-text" class="text-sm font-bold mb-2"></p>
+              <p id="role-tip-text" class="text-xs text-slate-200/85 max-w-xs leading-relaxed"></p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Action Button -->
+        <button id="btn-reveal-action" type="button" class="btn-primary w-full py-4 rounded-2xl text-base font-extrabold">
+          اكشف دوري السري 👁️
+        </button>
+      </div>
+    </main>
+
+    <!-- ============ SCREEN 3: DISCUSSION & TIMER ============ -->
+    <main id="screen-discuss" class="hidden-screen flex-1 space-y-4">
+      <section class="glass rounded-3xl p-5 sm:p-6 text-center space-y-4 fade-up">
+        <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-500/15 border border-amber-400/30 text-amber-300 text-xs font-bold">
+          <span>🎲 يبدأ بالسؤال:</span>
+          <span id="discuss-starter-name" class="text-white">لاعب 1</span>
+        </div>
+
+        <!-- Circular Timer -->
+        <div class="relative w-48 h-48 mx-auto flex items-center justify-center rounded-full" id="timer-wrapper">
+          <svg class="w-full h-full -rotate-90" viewBox="0 0 180 180">
+            <circle cx="90" cy="90" r="80" fill="none" stroke="rgba(148,163,184,0.16)" stroke-width="10"/>
+            <circle id="timer-ring" cx="90" cy="90" r="80" fill="none" stroke="#f59e0b" stroke-width="10" stroke-linecap="round"
+                    stroke-dasharray="502.65" stroke-dashoffset="0" style="transition: stroke-dashoffset 0.35s linear, stroke 0.3s ease;"/>
+          </svg>
+          <div class="absolute inset-0 flex flex-col items-center justify-center">
+            <span id="timer-display" class="text-4xl font-black text-white tabular-nums tracking-wider">04:00</span>
+            <span id="timer-status" class="text-xs font-bold text-slate-400 mt-1">الوقت المتبقي</span>
+          </div>
+        </div>
+
+        <!-- Timer Controls -->
+        <div class="flex items-center justify-center gap-2 flex-wrap">
+          <button id="btn-timer-toggle" type="button" class="btn-ghost px-4 py-2.5 rounded-xl text-sm font-bold">⏸️ إيقاف مؤقت</button>
+          <button id="btn-timer-add" type="button" class="btn-ghost px-4 py-2.5 rounded-xl text-sm font-bold">+30 ثانية</button>
+          <button id="btn-start-vote" type="button" class="btn-primary px-5 py-2.5 rounded-xl text-sm font-extrabold">التصويت الآن 🗳️</button>
+        </div>
+
+        <p class="text-xs text-slate-400">
+          عدد الجواسيس في هذه الجولة: <strong id="discuss-spy-count" class="text-rose-400">1</strong>
+          • الفئة: <strong id="discuss-cat-hint" class="text-amber-300">مخفية</strong>
+        </p>
+      </section>
+
+      <!-- Smart Question Card -->
+      <section class="glass rounded-3xl p-4 sm:p-5 flex items-center justify-between gap-3 fade-up">
+        <div class="text-right">
+          <span class="text-[11px] font-bold text-sky-400 uppercase">سؤال مقترح لإشعال النقاش</span>
+          <p id="smart-question-text" class="text-sm sm:text-base font-bold text-white mt-1"></p>
+        </div>
+        <button id="btn-next-question" type="button" class="btn-ghost px-3.5 py-2.5 rounded-xl text-xs font-bold shrink-0">سؤال آخر 🔄</button>
+      </section>
+
+      <!-- Collapsible Word Reference Grid (for Spy / Players) -->
+      <section class="glass rounded-3xl overflow-hidden fade-up">
+        <button id="btn-toggle-wordgrid" type="button" class="w-full px-5 py-3.5 flex items-center justify-between text-sm font-bold text-slate-200 hover:bg-slate-800/40 transition-colors">
+          <span>📋 قائمة احتمالات الفئة (للمساعدة في التخمين)</span>
+          <span id="wordgrid-chevron" class="text-slate-400 transition-transform">▾</span>
+        </button>
+        <div id="wordgrid-panel" class="px-5 pb-5 hidden">
+          <p class="text-xs text-slate-400 mb-3">الكلمة السرية واحدة من هذه القائمة (يمكن للجميع الاطلاع عليها دون كشف الجاسوس):</p>
+          <div id="discuss-word-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- ============ SCREEN 4: VOTING ============ -->
+    <main id="screen-vote" class="hidden-screen flex-1 space-y-4">
+      <section class="glass rounded-3xl p-5 sm:p-6 space-y-5 fade-up">
+        <div class="text-center">
+          <span class="inline-block px-3 py-1 rounded-full bg-rose-500/15 border border-rose-400/30 text-rose-300 text-xs font-bold mb-2">مرحلة الاتهام</span>
+          <h2 id="vote-title" class="text-2xl font-black text-white">من هو الجاسوس؟</h2>
+          <p id="vote-subtitle" class="text-xs sm:text-sm text-slate-400 mt-1">اختر اللاعب الذي اتفقت عليه المجموعة</p>
+        </div>
+
+        <div id="vote-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-3"></div>
+
+        <div class="flex flex-col sm:flex-row gap-2.5">
+          <button id="btn-vote-confirm" type="button" class="btn-primary flex-1 py-3.5 rounded-2xl text-base font-extrabold disabled:opacity-40 disabled:cursor-not-allowed" disabled>
+            اكشف النتيجة 🔍
+          </button>
+          <button id="btn-vote-back" type="button" class="btn-ghost px-5 py-3.5 rounded-2xl text-sm font-bold">
+            العودة للنقاش
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <!-- ============ SCREEN 5: SPY LAST CHANCE GUESS ============ -->
+    <main id="screen-guess" class="hidden-screen flex-1 space-y-4">
+      <section class="glass rounded-3xl p-5 sm:p-6 space-y-5 fade-up">
+        <div class="text-center">
+          <span class="inline-block px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 text-xs font-bold mb-2">الفرصة الأخيرة للجاسوس!</span>
+          <h2 class="text-2xl font-black text-white">تم كشف <span id="guess-spy-names" class="text-rose-400"></span>!</h2>
+          <p class="text-sm text-slate-300 mt-1">لكن إذا خمّن الكلمة السرية الآن، يخطف الفوز لنفسه</p>
+        </div>
+
+        <div id="guess-words-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5"></div>
+
+        <button id="btn-guess-skip" type="button" class="btn-ghost w-full py-3 rounded-2xl text-sm font-bold">
+          تخطّي التخمين (فوز المواطنين)
+        </button>
+      </section>
+    </main>
+
+    <!-- ============ SCREEN 6: RESULT ============ -->
+    <main id="screen-result" class="hidden-screen flex-1 space-y-4">
+      <section class="glass rounded-3xl p-6 text-center space-y-5 fade-up">
+        <div id="result-emoji" class="text-6xl">🎉</div>
+        <div>
+          <span id="result-badge" class="inline-block px-3.5 py-1 rounded-full text-xs font-black mb-2"></span>
+          <h2 id="result-title" class="text-3xl font-black text-white"></h2>
+          <p id="result-subtitle" class="text-sm text-slate-300 mt-1.5 leading-relaxed"></p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-right">
+          <div class="bg-slate-900/70 border border-slate-700/60 rounded-2xl p-4">
+            <p class="text-xs text-slate-400 mb-1">الكلمة السرية</p>
+            <p id="result-word" class="text-xl font-black text-emerald-400"></p>
+            <p id="result-cat" class="text-xs text-slate-400 mt-0.5"></p>
+          </div>
+          <div class="bg-slate-900/70 border border-slate-700/60 rounded-2xl p-4">
+            <p class="text-xs text-slate-400 mb-1">الجاسوس الحقيقي</p>
+            <p id="result-spies" class="text-xl font-black text-rose-400"></p>
+            <p id="result-accused" class="text-xs text-slate-400 mt-0.5"></p>
+          </div>
+        </div>
+
+        <!-- Mini Scoreboard -->
+        <div class="bg-slate-900/55 border border-slate-700/50 rounded-2xl p-4 text-right">
+          <h3 class="text-xs font-bold text-amber-300 mb-2.5">🏆 الترتيب الحالي</h3>
+          <div id="result-scoreboard" class="space-y-1.5"></div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-2.5">
+          <button id="btn-next-round" type="button" class="btn-primary flex-1 py-3.5 rounded-2xl text-base font-extrabold">
+            جولة جديدة بنفس اللاعبين 🔄
+          </button>
+          <button id="btn-back-setup" type="button" class="btn-ghost px-5 py-3.5 rounded-2xl text-sm font-bold">
+            الإعدادات
+          </button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ============ MODAL: RULES ============ -->
+  <div id="modal-rules" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="glass rounded-3xl max-w-md w-full p-6 space-y-4 fade-up">
+      <div class="flex items-center justify-between">
+        <h3 class="text-xl font-black text-white">طريقة لعب الجاسوس</h3>
+        <button id="btn-rules-close" type="button" class="btn-ghost w-8 h-8 rounded-lg text-sm font-bold">✕</button>
+      </div>
+      <ol class="space-y-2.5 text-sm text-slate-200 leading-relaxed list-decimal list-inside">
+        <li>اختر عدد اللاعبين والجواسيس والفئات ثم ابدأ الجولة.</li>
+        <li>يمرّر كل لاعب الجهاز ويكشف دوره سراً: <strong>المواطنون</strong> يرون الكلمة السرية، و<strong>الجاسوس</strong> لا يراها.</li>
+        <li>يتناوب الجميع على طرح أسئلة ذكية لا تكشف الكلمة بوضوح، لكنها تكشف من لا يعرفها!</li>
+        <li>عند انتهاء الوقت أو الشك، صوّتوا على الجاسوس.</li>
+        <li>إذا كشفتم الجاسوس يحصل على <strong>فرصة أخيرة</strong> لتخمين الكلمة السرية وخطف الفوز.</li>
+      </ol>
+      <div class="text-xs text-slate-400 bg-slate-900/60 border border-slate-700/60 rounded-xl p-3">
+        النقاط: فوز المواطنين (+1 لكل مواطن) • فوز الجاسوس (+2 للجاسوس).
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ MODAL: SCORES ============ -->
+  <div id="modal-scores" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="glass rounded-3xl max-w-md w-full p-6 space-y-4 fade-up">
+      <div class="flex items-center justify-between">
+        <h3 class="text-xl font-black text-white">🏆 لوحة النقاط</h3>
+        <button id="btn-scores-close" type="button" class="btn-ghost w-8 h-8 rounded-lg text-sm font-bold">✕</button>
+      </div>
+      <div id="modal-scores-list" class="space-y-2 max-h-64 overflow-y-auto"></div>
+      <div class="flex gap-2">
+        <button id="btn-reset-scores" type="button" class="btn-ghost flex-1 py-2.5 rounded-xl text-xs font-bold text-rose-300 border-rose-500/30 hover:bg-rose-500/15">تصفير النقاط</button>
+        <button id="btn-scores-ok" type="button" class="btn-primary flex-1 py-2.5 rounded-xl text-xs font-extrabold">إغلاق</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+  <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');</script>
+</body>
+</html>
