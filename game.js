@@ -98,7 +98,7 @@
       };
 
       const WORD_IMAGES = {
-        'مصنف': 'masnaf.jpg'
+        'مصنف': 'masnaf.webp'
       };
 
       function getWordEmoji(word, cat) {
