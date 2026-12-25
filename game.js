@@ -100,6 +100,9 @@
       };
 
       const WORD_IMAGES = {
+        'هِتِر': 'hitr.svg',
+        'مردم': 'mardam.svg',
+        'امقبل': 'amqbal.svg',
         'مدعة': 'madaa.svg',
         'فصية': 'fasya.svg',
         'طُرَّاحة': 'turraha.svg',
